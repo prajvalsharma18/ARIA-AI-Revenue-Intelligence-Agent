@@ -136,34 +136,7 @@ ARIA can evolve into an intelligent **revenue recovery layer** that helps busine
 * **OpenAI API**
 * **Plotly**
 
----
 
-## 📁 Project Structure
-
-```text
-ARIA-AI-Revenue-Intelligence-Agent/
-│
-├── agents/
-│   ├── analyzer.py
-│   ├── decision_agent.py
-│   └── message_generator.py
-│
-├── data/
-│   └── generate_data.py
-│
-├── models/
-│   ├── recovery_model.py
-│   └── train_model.py
-│
-├── utils/
-│   └── data_processor.py
-│
-├── app.py
-├── requirements.txt
-└── .env.example
-```
-
----
 
 ## ⚙️ Getting Started
 
@@ -230,7 +203,6 @@ The goal is to maximize recovered revenue while minimizing unnecessary retries a
 
 All transaction and customer data used in this project is **synthetic** and generated solely for demonstration purposes.
 
-ARIA is an **independent prototype** built for the **Razorpay AI Buildathon 2026** and is not an official Razorpay product, service, or integration.
 
 ---
 
