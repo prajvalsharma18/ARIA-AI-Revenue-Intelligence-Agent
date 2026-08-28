@@ -26,15 +26,16 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 _client = None
-if OPENAI_API_KEY and OPENAI_API_KEY != "your_api_key_here":
-    try:
-        from openai import OpenAI
 
-        _client = OpenAI(api_key=OPENAI_API_KEY)
+if GEMINI_API_KEY and GEMINI_API_KEY != "your_api_key_here":
+    try:
+        from google import genai
+
+        _client = genai.Client(api_key=GEMINI_API_KEY)
     except Exception:
         _client = None
 
@@ -88,16 +89,32 @@ def _template_message(customer_name: str, amount: float, currency: str, failure_
     return f"{opener} {reason_line} {action_line} {closer}"
 
 
-def _llm_message(customer_name: str, amount: float, currency: str, failure_reason: str, action: str, segment: str) -> str:
-    """Call the OpenAI API to generate a natural, personalized message."""
+def _llm_message(
+    customer_name: str,
+    amount: float,
+    currency: str,
+    failure_reason: str,
+    action: str,
+    segment: str,
+) -> str:
+    """Call Gemini API to generate a natural, personalized message."""
+
+    if _client is None:
+        raise RuntimeError("Gemini client is not initialized.")
+
     amount_str = _format_amount(amount, currency)
 
     system_prompt = (
-        "You are a professional, empathetic customer support assistant for a payments company. "
-        "Write SHORT (2-4 sentences), warm, professional payment-recovery messages to customers "
-        "whose payment failed. Never sound robotic, never guilt-trip the customer, and always make "
-        "the next step clear. Do not use exclamation marks excessively."
+        "You are a professional, empathetic customer support assistant "
+        "for a payments company. "
+        "Write SHORT (2-4 sentences), warm, professional payment-recovery "
+        "messages to customers whose payment failed. "
+        "Never sound robotic, never guilt-trip the customer, and always "
+        "make the next step clear. "
+        "Do not use excessive exclamation marks. "
+        "Return only the customer-facing message."
     )
+
     user_prompt = (
         f"Customer name: {customer_name}\n"
         f"Amount: {amount_str}\n"
@@ -107,16 +124,46 @@ def _llm_message(customer_name: str, amount: float, currency: str, failure_reaso
         "Write a personalized payment recovery message to this customer."
     )
 
-    response = _client.chat.completions.create(
-        model=OPENAI_MODEL,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-        max_tokens=220,
-        temperature=0.7,
+    from google.genai import types
+
+    if GEMINI_MODEL.lower().startswith("gemini-3"):
+        thinking_config = types.ThinkingConfig(thinking_level="minimal")
+    else:
+        thinking_config = types.ThinkingConfig(thinking_budget=0)
+
+    response = _client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=user_prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            temperature=0.7,
+            max_output_tokens=300,
+            thinking_config=thinking_config,
+        ),
     )
-    return response.choices[0].message.content.strip()
+
+    message = (response.text or "").strip()
+    finish_reason = None
+    if response.candidates:
+        finish_reason = response.candidates[0].finish_reason
+    finish_reason_name = (
+        getattr(finish_reason, "name", str(finish_reason)).upper()
+        if finish_reason
+        else ""
+    )
+
+    if not message:
+        raise RuntimeError("Gemini returned an empty response.")
+
+    if finish_reason and not finish_reason_name.endswith("STOP"):
+        raise RuntimeError(
+            f"Gemini stopped before completing the message ({finish_reason})."
+        )
+
+    if len(message.split()) < 8:
+        raise RuntimeError("Gemini returned an incomplete recovery message.")
+
+    return message
 
 
 def generate_recovery_message(
@@ -127,20 +174,49 @@ def generate_recovery_message(
     currency: str = "INR",
     segment: str = "Regular",
 ) -> dict:
-    """
-    Generate a personalized recovery message.
 
-    Returns a dict: {"message": str, "mode": "llm" | "template", "error": str | None}
-    so the UI can clearly show which mode produced the message.
-    """
     if _client is not None:
         try:
-            message = _llm_message(customer_name, amount, currency, failure_reason, action, segment)
-            return {"message": message, "mode": "llm", "error": None}
-        except Exception as exc:  # API/network/key errors -> graceful fallback
-            fallback = _template_message(customer_name, amount, currency, failure_reason, action)
-            return {"message": fallback, "mode": "template", "error": str(exc)}
+            message = _llm_message(
+                customer_name,
+                amount,
+                currency,
+                failure_reason,
+                action,
+                segment,
+            )
 
-    # No API key configured at all -> template mode directly
-    message = _template_message(customer_name, amount, currency, failure_reason, action)
-    return {"message": message, "mode": "template", "error": None}
+            return {
+                "message": message,
+                "mode": "llm",
+                "error": None,
+            }
+
+        except Exception as exc:
+            fallback = _template_message(
+                customer_name,
+                amount,
+                currency,
+                failure_reason,
+                action,
+            )
+
+            return {
+                "message": fallback,
+                "mode": "template",
+                "error": str(exc),
+            }
+
+    message = _template_message(
+        customer_name,
+        amount,
+        currency,
+        failure_reason,
+        action,
+    )
+
+    return {
+        "message": message,
+        "mode": "template",
+        "error": None,
+    }
