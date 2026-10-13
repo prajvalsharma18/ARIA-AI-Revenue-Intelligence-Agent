@@ -290,75 +290,7 @@ ARIA-AI-Revenue-Intelligence-Agent/
 
 ---
 
-## ⚙️ Getting Started
 
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/prajvalsharma18/ARIA-AI-Revenue-Intelligence-Agent.git
-cd ARIA-AI-Revenue-Intelligence-Agent
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv venv
-```
-
-### 3. Activate the virtual environment
-
-#### Windows
-
-```powershell
-venv\Scripts\activate
-```
-
-#### macOS / Linux
-
-```bash
-source venv/bin/activate
-```
-
-### 4. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 5. Configure environment variables
-
-Create a `.env` file based on `.env.example`.
-
-Add your Gemini credentials:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.6-flash
-```
-
-Keep your `.env` file private and do not commit it to GitHub.
-
-### 6. Generate synthetic payment data
-
-```bash
-python data/generate_data.py
-```
-
-### 7. Train the recovery model
-
-```bash
-python models/train_model.py
-```
-
-### 8. Run ARIA
-
-```bash
-streamlit run app.py
-```
-
-The Streamlit dashboard will open locally in your browser.
-
----
 
 ## 💡 Example Recovery Flow
 
@@ -423,24 +355,6 @@ This allows the end-to-end application to continue functioning.
 All transaction and customer data used in this project is **synthetically generated** and is used solely for demonstration purposes.
 
 This project is not officially affiliated with, connected to, or operated by Razorpay's live payment infrastructure.
-
----
-
-## 🚀 Future Improvements
-
-Potential future extensions include:
-
-* Real payment webhook integration
-* Automated email/SMS recovery workflows
-* Recovery-outcome tracking
-* Continuous model retraining
-* A/B testing of recovery strategies
-* Customer lifetime-value-aware prioritization
-* Smarter recovery action optimization
-* Human approval workflows for sensitive recovery actions
-* Production database and event-stream integration
-
----
 
 # ARIA — AI Revenue Intelligence Agent
 
